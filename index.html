@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema Escolar | Carômetro e Agendamento</title>
+  <!-- Google Fonts: Inter para tipografia moderna e profissional -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Supabase JS Client via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- CABEÇALHO PRINCIPAL -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+            <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Sistema Escolar</h1>
+          <span class="brand-subtitle">Gestão Integrada de Alunos & Espaços</span>
+        </div>
+      </div>
+
+      <!-- BOTÃO MENU HAMBÚRGUER MOBILE -->
+      <button type="button" class="btn-menu-toggle" id="btnMenuToggle" aria-label="Abrir Menu de Navegação" aria-expanded="false">
+        <svg class="menu-open-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+        <svg class="menu-close-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+
+      <!-- NAVEGAÇÃO PRINCIPAL ENTRE ABAS -->
+      <nav class="main-nav" id="mainNav" aria-label="Navegação Principal">
+        <button type="button" class="nav-btn active" id="tab-carometro-btn" data-target="section-carometro">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span>Carômetro Escolar</span>
+        </button>
+        <button type="button" class="nav-btn" id="tab-agendamento-btn" data-target="section-agendamento">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span>Agendamento (Planilha)</span>
+        </button>
+      </nav>
+
+      <!-- AÇÕES DO TOPO: TEMA ESCURO E DATA ATUAL -->
+      <div class="header-actions">
+        <!-- BOTÃO MODO ESCURO -->
+        <button type="button" class="theme-toggle-btn" id="btnThemeToggle" title="Alternar Modo Escuro / Claro" aria-label="Alternar tema escuro">
+          <div class="theme-icon-container">
+            <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/>
+              <line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+            <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </div>
+          <span class="theme-label" id="themeLabelText">Tema</span>
+        </button>
+
+        <!-- BOTÃO GERENCIAR SALAS, RECURSOS & SUPABASE -->
+        <button type="button" class="btn-config-toggle" id="btnOpenManagerModal" title="Gerenciar Salas, Recursos & Conexão Supabase">
+          <div id="supabaseStatusBadge" class="status-indicator local">
+            <span class="status-dot"></span>
+            <span>Modo Local</span>
+          </div>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+
+        <!-- Selo de Data -->
+        <div class="current-date-badge" id="currentDateBadge">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12 6 12 12 16 14"/>
+          </svg>
+          <span id="currentDateText">Hoje</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="main-content">
+
+    <!-- ======================================================== -->
+    <!-- SEÇÃO 1: CARÔMETRO ESCOLAR -->
+    <!-- ======================================================== -->
+    <section id="section-carometro" class="app-section active">
+      
+      <!-- BARRA DE TÍTULO E AÇÕES DO CARÔMETRO -->
+      <div class="section-hero">
+        <div class="hero-info">
+          <h2>Carômetro Escolar</h2>
+          <p>Galeria fotográfica de estudantes organizados por sala (6A-D, 7A-D, 8A-D, 9A-D, 1A-F, 2A-F, 3A-F)</p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-outline" id="btnPrintCarometro" title="Imprimir carômetro atual">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Imprimir Turma</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btnOpenNewStudentModal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Cadastrar Aluno</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- BARRA DE FILTROS E BUSCA -->
+      <div class="filter-panel">
+        <div class="search-box">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="carometroSearchInput" placeholder="Pesquisar por nome ou nº de chamada..." autocomplete="off">
+          <button type="button" class="search-clear-btn" id="carometroSearchClear" title="Limpar busca" style="display: none;">&times;</button>
+        </div>
+
+        <div class="filter-controls">
+          <!-- Filtro por Segmento / Ciclo -->
+          <div class="select-wrapper">
+            <label for="filterSegmento" class="sr-only">Filtrar por Ciclo</label>
+            <select id="filterSegmento" class="form-select">
+              <option value="todos">Todos os Ciclos</option>
+              <option value="EF">Ensino Fundamental (6º ao 9º)</option>
+              <option value="EM">Ensino Médio (1º ao 3º)</option>
+            </select>
+          </div>
+
+          <!-- Filtro por Sala Específica (6A-D, 7A-D, 8A-D, 9A-D, 1A-F, 2A-F, 3A-F) -->
+          <div class="select-wrapper">
+            <label for="filterSala" class="sr-only">Filtrar por Sala</label>
+            <select id="filterSala" class="form-select">
+              <option value="todas">Todas as Salas (34 salas)</option>
+              <!-- Preenchido dinamicamente via JS com optgroups -->
+            </select>
+          </div>
+
+          <!-- Ordenação -->
+          <div class="select-wrapper">
+            <label for="sortOrder" class="sr-only">Ordenar Alunos</label>
+            <select id="sortOrder" class="form-select">
+              <option value="numero-asc">Nº de Chamada (Crescente)</option>
+              <option value="nome-asc">Nome (A - Z)</option>
+              <option value="numero-desc">Nº de Chamada (Decrescente)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- STATUS BAR COM CONTAGEM -->
+      <div class="carometro-stats-bar">
+        <span id="carometroStatsText">Carregando alunos...</span>
+        <div class="quick-room-chips" id="quickRoomChips">
+          <!-- Chips rápidos das salas com alunos -->
+        </div>
+      </div>
+
+      <!-- ÁREA DE CARDS DE ALUNOS (SEPARADOS POR SALA) -->
+      <div id="carometroContainer" class="carometro-container">
+        <!-- Injetado dinamicamente com seções e cards por sala -->
+      </div>
+
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- SEÇÃO 2: AGENDAMENTO ESCOLAR EM FORMATO DE PLANILHA -->
+    <!-- ======================================================== -->
+    <section id="section-agendamento" class="app-section">
+      
+      <!-- HERO DO AGENDAMENTO -->
+      <div class="section-hero">
+        <div class="hero-info">
+          <h2>Agendamento Escolar</h2>
+          <p>Planilha de controle por aula para Carrinho 1 a 4, Sala 1 e Sala 4</p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-outline" id="btnPrintSchedule" title="Imprimir planilha do dia">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Imprimir Planilha</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="btnOpenNewScheduleModal">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Novo Agendamento</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- BARRA DE CONTROLE DE DATA DA PLANILHA -->
+      <div class="schedule-date-bar">
+        <div class="date-navigator">
+          <button type="button" class="btn btn-outline btn-sm date-nav-btn" id="btnPrevDay" title="Dia anterior">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 18 9 12 15 6"/>
+            </svg>
+            <span>Anterior</span>
+          </button>
+
+          <div class="date-picker-box">
+            <label for="scheduleDateInput" class="sr-only">Data da planilha</label>
+            <input type="date" id="scheduleDateInput" class="form-select date-select-picker">
+          </div>
+
+          <button type="button" class="btn btn-outline btn-sm date-nav-btn" id="btnNextDay" title="Próximo dia">
+            <span>Próximo</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="9 18 15 12 9 6"/>
+            </svg>
+          </button>
+
+          <button type="button" class="btn btn-outline btn-sm" id="btnTodaySchedule">Hoje</button>
+        </div>
+
+        <div class="date-display-info">
+          <span class="day-formatted" id="scheduleDayFormatted">Hoje</span>
+          <div class="day-stats-pill" id="scheduleDayStats">0 aulas agendadas</div>
+        </div>
+      </div>
+
+      <!-- TABELA / PLANILHA DE HORÁRIOS -->
+      <div class="schedule-table-card">
+        <div class="schedule-table-wrapper">
+          <table class="schedule-table" id="scheduleGridTable">
+            <thead>
+              <tr>
+                <th class="col-resource">Material / Espaço</th>
+                <th class="col-lesson">Aula 1</th>
+                <th class="col-lesson">Aula 2</th>
+                <th class="col-lesson">Aula 3</th>
+                <th class="col-lesson">Aula 4</th>
+                <th class="col-lesson">Aula 5</th>
+                <th class="col-lesson">Aula 6</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleTableBody">
+              <!-- As 6 linhas (Carrinho 1 a 4, Sala 1 e Sala 4) e células são geradas via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- RODAPÉ DA PLANILHA (LEGENDA E DICA) -->
+        <div class="schedule-legend-bar">
+          <div class="legend-items">
+            <div class="legend-item">
+              <span class="legend-dot dot-available"></span>
+              <span>Livre (Clique para Agendar)</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot dot-occupied"></span>
+              <span>Ocupado (Clique para Ver / Editar)</span>
+            </div>
+          </div>
+          <div class="legend-hint">
+            <span>💡 <strong>Dica:</strong> Clique diretamente na célula da planilha para agendar ou liberar um horário.</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CADASTRAR / EDITAR ALUNO (CARÔMETRO) -->
+  <!-- ======================================================== -->
+  <div class="modal-backdrop" id="studentModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="studentModalTitle">
+      <div class="modal-header">
+        <h3 id="studentModalTitle">Cadastrar Novo Aluno</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="studentModal">&times;</button>
+      </div>
+      <form id="studentForm" class="modal-form" novalidate>
+        <input type="hidden" id="studentId" value="">
+
+        <!-- PREVIEW E UPLOAD DA FOTO -->
+        <div class="photo-upload-container">
+          <div class="photo-preview-wrapper">
+            <img id="photoPreviewImg" src="" alt="Prévia da foto" class="photo-preview-img" style="display: none;">
+            <div id="photoPlaceholder" class="photo-placeholder">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+              <span>Adicionar Foto</span>
+            </div>
+          </div>
+
+          <div class="photo-actions">
+            <label for="studentPhotoInput" class="btn btn-outline btn-sm upload-btn-label">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>Escolher Foto do Computador</span>
+            </label>
+            <input type="file" id="studentPhotoInput" accept="image/*" class="sr-only">
+            
+            <div class="avatar-presets">
+              <span class="presets-label">Ou escolha um avatar:</span>
+              <div class="preset-colors" id="presetColorsContainer">
+                <!-- Cores para gerar avatar de iniciais automático -->
+              </div>
+            </div>
+            <button type="button" class="btn-link btn-remove-photo" id="btnRemovePhoto" style="display: none;">Remover foto</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- Nome Completo -->
+          <div class="form-group col-span-2">
+            <label for="studentName">Nome Completo do Aluno *</label>
+            <input type="text" id="studentName" required placeholder="Ex.: Lucas Gabriel Silva" class="form-input" maxlength="80">
+            <span class="form-error" id="studentNameError">Informe o nome do estudante.</span>
+          </div>
+
+          <!-- Sala (Dropdown com todas as salas solicitadas) -->
+          <div class="form-group">
+            <label for="studentSala">Sala / Turma *</label>
+            <select id="studentSala" required class="form-select">
+              <option value="" disabled selected>Selecione a sala...</option>
+              <!-- Preenchido via JavaScript -->
+            </select>
+            <span class="form-error" id="studentSalaError">Selecione a sala do aluno.</span>
+          </div>
+
+          <!-- Número da Chamada -->
+          <div class="form-group">
+            <label for="studentNumero">Nº da Chamada *</label>
+            <input type="number" id="studentNumero" required min="1" max="99" placeholder="Ex.: 14" class="form-input">
+            <span class="form-error" id="studentNumeroError">Informe um número válido (1 a 99).</span>
+          </div>
+
+          <!-- Observações ou Informações extras (Opcional) -->
+          <div class="form-group col-span-2">
+            <label for="studentObs">Observações / Recado pedagógico (Opcional)</label>
+            <input type="text" id="studentObs" placeholder="Ex.: Representante de turma, transporte escolar, etc." class="form-input" maxlength="120">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="studentModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveStudent">Salvar Aluno</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: DETALHES RÁPIDOS DO ALUNO -->
+  <!-- ======================================================== -->
+  <div class="modal-backdrop" id="viewStudentModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="viewStudentTitle">
+      <div class="modal-header">
+        <h3 id="viewStudentTitle">Ficha do Estudante</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="viewStudentModal">&times;</button>
+      </div>
+      <div class="student-detail-card" id="studentDetailContent">
+        <!-- Injetado via JS -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="viewStudentModal">Fechar</button>
+        <button type="button" class="btn btn-primary" id="btnEditFromDetail">Editar Aluno</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: CONFIRMAR EXCLUSÃO -->
+  <!-- ======================================================== -->
+  <div class="modal-backdrop" id="confirmDeleteModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 class="text-danger">Confirmar Exclusão</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="confirmDeleteModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmDeleteMessage">Deseja realmente excluir este item?</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="confirmDeleteModal">Não, manter</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDeleteAction">Sim, excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: AGENDAR CÉLULA DA PLANILHA (CARRINHOS 1-4, SALA 1 E 4) -->
+  <!-- ======================================================== -->
+  <div class="modal-backdrop" id="scheduleModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+      <div class="modal-header">
+        <h3 id="scheduleModalTitle">Agendar Horário na Planilha</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="scheduleModal">&times;</button>
+      </div>
+      <form id="scheduleForm" class="modal-form" novalidate>
+        <input type="hidden" id="scheduleBookingId" value="">
+
+        <div class="form-grid">
+          <!-- Material / Recurso (Linha da Planilha) -->
+          <div class="form-group">
+            <label for="scheduleResource">Material / Espaço *</label>
+            <select id="scheduleResource" required class="form-select">
+              <option value="Carrinho 1">🛒 Carrinho 1</option>
+              <option value="Carrinho 2">🛒 Carrinho 2</option>
+              <option value="Carrinho 3">🛒 Carrinho 3</option>
+              <option value="Carrinho 4">🛒 Carrinho 4</option>
+              <option value="Sala 1">🚪 Sala 1</option>
+              <option value="Sala 4">🚪 Sala 4</option>
+            </select>
+            <span class="form-error" id="scheduleResourceError">Selecione o recurso.</span>
+          </div>
+
+          <!-- Aula (Coluna da Planilha) -->
+          <div class="form-group">
+            <label for="scheduleLesson">Aula *</label>
+            <select id="scheduleLesson" required class="form-select">
+              <option value="Aula 1">Aula 1</option>
+              <option value="Aula 2">Aula 2</option>
+              <option value="Aula 3">Aula 3</option>
+              <option value="Aula 4">Aula 4</option>
+              <option value="Aula 5">Aula 5</option>
+              <option value="Aula 6">Aula 6</option>
+            </select>
+            <span class="form-error" id="scheduleLessonError">Selecione a aula.</span>
+          </div>
+
+          <!-- Data -->
+          <div class="form-group">
+            <label for="scheduleDate">Data *</label>
+            <input type="date" id="scheduleDate" required class="form-select date-input">
+            <span class="form-error" id="scheduleDateError">Informe a data do agendamento.</span>
+          </div>
+
+          <!-- Turma (Vinculada às 34 salas 6A-3F) -->
+          <div class="form-group">
+            <label for="scheduleTurma">Turma Atendida *</label>
+            <select id="scheduleTurma" required class="form-select">
+              <option value="" disabled selected>Selecione a turma...</option>
+              <!-- Preenchido dinamicamente com as 34 salas -->
+            </select>
+            <span class="form-error" id="scheduleTurmaError">Selecione a turma.</span>
+          </div>
+
+          <!-- Nome do Professor -->
+          <div class="form-group col-span-2">
+            <label for="scheduleTeacher">Nome do(a) Professor(a) *</label>
+            <input type="text" id="scheduleTeacher" required placeholder="Ex.: Prof. Carlos Eduardo" class="form-input" maxlength="70">
+            <span class="form-error" id="scheduleTeacherError">Informe o nome do professor.</span>
+          </div>
+
+          <!-- Observação -->
+          <div class="form-group col-span-2">
+            <label for="scheduleObs">Observação (Opcional)</label>
+            <textarea id="scheduleObs" rows="2" class="form-input" placeholder="Ex.: Levar para a sala 9D, utilizar projetor e caixas de som, etc." maxlength="150"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="justify-content: space-between;">
+          <button type="button" class="btn btn-danger btn-sm" id="btnCancelScheduleSlot" style="display: none;">
+            Desmarcar Horário
+          </button>
+          <div style="display: flex; gap: 0.75rem; margin-left: auto;">
+            <button type="button" class="btn btn-outline" data-close-modal="scheduleModal">Fechar</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveSchedule">Salvar Agendamento</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODAL: GERENCIADOR DO SISTEMA (SALAS, RECURSOS & SUPABASE) -->
+  <!-- ======================================================== -->
+  <div class="modal-backdrop" id="managerModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="managerModalTitle">
+      <div class="modal-header">
+        <h3 id="managerModalTitle">Gerenciador do Sistema</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="managerModal">&times;</button>
+      </div>
+
+      <!-- ABAS DO GERENCIADOR -->
+      <div class="manager-tabs">
+        <button type="button" class="manager-tab-btn active" data-manager-tab="tab-manage-salas">
+          <span>🏫 Salas / Turmas</span>
+        </button>
+        <button type="button" class="manager-tab-btn" data-manager-tab="tab-manage-recursos">
+          <span>📦 Materiais & Espaços</span>
+        </button>
+        <button type="button" class="manager-tab-btn" data-manager-tab="tab-manage-supabase">
+          <span>☁️ Supabase</span>
+        </button>
+      </div>
+
+      <!-- CONTEÚDO DAS ABAS -->
+      <div class="modal-body" style="padding-top: 1rem;">
+        
+        <!-- ABA 1: GERENCIAR SALAS -->
+        <div id="tab-manage-salas" class="manager-tab-panel active">
+          <form id="formAddSala" class="quick-add-form">
+            <h4 style="font-size:0.95rem; font-weight:700; margin-bottom:0.6rem; color:var(--text-main);">Adicionar Nova Sala / Turma</h4>
+            <div class="form-grid" style="gap:0.75rem;">
+              <div class="form-group">
+                <label for="newSalaCodigo">Código da Sala *</label>
+                <input type="text" id="newSalaCodigo" required placeholder="Ex.: 1G ou 5A" class="form-input" maxlength="6">
+              </div>
+              <div class="form-group">
+                <label for="newSalaCiclo">Ciclo de Ensino *</label>
+                <select id="newSalaCiclo" class="form-select">
+                  <option value="EF">Ensino Fundamental (EF)</option>
+                  <option value="EM">Ensino Médio (EM)</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:0.75rem; display:flex; justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary btn-sm">➕ Adicionar Sala</button>
+            </div>
+          </form>
+
+          <div style="margin-top: 1.25rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+              <h4 style="font-size:0.9rem; font-weight:700; color:var(--text-main);">Salas Cadastradas</h4>
+              <span class="badge badge-info" id="totalSalasCountBadge">34 salas</span>
+            </div>
+            <div class="manager-items-grid" id="salasManagerList">
+              <!-- Injetado dinamicamente via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ABA 2: GERENCIAR MATERIAIS / RECURSOS -->
+        <div id="tab-manage-recursos" class="manager-tab-panel">
+          <form id="formAddRecurso" class="quick-add-form">
+            <h4 style="font-size:0.95rem; font-weight:700; margin-bottom:0.6rem; color:var(--text-main);">Adicionar Material ou Espaço à Planilha</h4>
+            <div class="form-grid" style="gap:0.75rem;">
+              <div class="form-group">
+                <label for="newRecursoNome">Nome do Recurso *</label>
+                <input type="text" id="newRecursoNome" required placeholder="Ex.: Carrinho 5 ou Lab Maker" class="form-input" maxlength="30">
+              </div>
+              <div class="form-group">
+                <label for="newRecursoIcon">Ícone / Tipo *</label>
+                <select id="newRecursoIcon" class="form-select">
+                  <option value="🛒|carrinho">🛒 Carrinho Móvel</option>
+                  <option value="🚪|sala">🚪 Sala Especial</option>
+                  <option value="💻|carrinho">💻 Notebooks / Informática</option>
+                  <option value="🔬|sala">🔬 Laboratório</option>
+                  <option value="📽️|carrinho">📽️ Projetor / Caixa de Som</option>
+                  <option value="🤖|sala">🤖 Espaço Maker</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:0.75rem; display:flex; justify-content:flex-end;">
+              <button type="submit" class="btn btn-primary btn-sm">➕ Adicionar Material</button>
+            </div>
+          </form>
+
+          <div style="margin-top: 1.25rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+              <h4 style="font-size:0.9rem; font-weight:700; color:var(--text-main);">Materiais Ativos na Planilha</h4>
+              <span class="badge badge-info" id="totalRecursosCountBadge">6 recursos</span>
+            </div>
+            <div class="manager-items-grid" id="recursosManagerList">
+              <!-- Injetado dinamicamente via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ABA 3: CONEXÃO SUPABASE -->
+        <div id="tab-manage-supabase" class="manager-tab-panel">
+          <div class="supabase-info-card">
+            <div class="supabase-card-header">
+              <span style="font-size: 1.4rem;">☁️</span>
+              <div>
+                <strong>Banco de Dados em Nuvem (Supabase)</strong>
+                <p style="font-size:0.8rem; color:var(--text-muted); margin:0;">
+                  Seus dados são preservados tanto no navegador quanto sincronizados na nuvem.
+                </p>
+              </div>
+            </div>
+
+            <form id="supabaseConfigForm" style="margin-top:1rem;">
+              <div class="form-group" style="margin-bottom:0.85rem;">
+                <label for="supabaseUrlInput">Project URL do Supabase</label>
+                <input type="url" id="supabaseUrlInput" placeholder="https://seu-projeto.supabase.co" class="form-input">
+              </div>
+
+              <div class="form-group" style="margin-bottom:1rem;">
+                <label for="supabaseKeyInput">Anon Public Key</label>
+                <input type="password" id="supabaseKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsIn..." class="form-input">
+              </div>
+
+              <div style="display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:space-between; align-items:center;">
+                <button type="button" class="btn btn-outline btn-sm" id="btnSyncNow">
+                  <span>🔄 Sincronizar Agora</span>
+                </button>
+                <button type="submit" class="btn btn-primary btn-sm" id="btnSaveSupabaseConfig">
+                  <span>Salvar & Conectar</span>
+                </button>
+              </div>
+            </form>
+
+            <div class="sql-help-box">
+              <span>💡 Para criar as tabelas no Supabase, execute o script <code>supabase_schema.sql</code> incluído na pasta do projeto.</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close-modal="managerModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTAINER DE TOASTS FLUTUANTES -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- SCRIPTS -->
+  <script src="data.js"></script>
+  <script src="carometro.js"></script>
+  <script src="agendamento.js"></script>
+  <script src="app.js"></script>
+  <script src="supabase.js"></script>
+</body>
+</html>
